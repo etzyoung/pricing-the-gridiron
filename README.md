@@ -1,7 +1,7 @@
 # Pricing the Gridiron: NFL Draft Mispricing and Player Value
 
-This is my MSBA capstone project at the University of Central Florida, written under
-Dr. Harry Paarsch. It asks whether the price teams pay to move up in the NFL draft is
+M.S. Business Analytics capstone project at the University of Central Florida. 
+It asks whether the price teams pay to move up in the NFL draft is
 worth what those picks actually give back.
 
 The short answer is no. Where a player is drafted predicts how long his career lasts,
@@ -10,7 +10,7 @@ pick peaks somewhere in the middle of the first two rounds rather than at the to
 
 The full writeup is in [Papers/Paper.pdf](Papers/Paper.pdf).
 
-## What I found
+## Findings
 
 The main estimate is an odds ratio of 1.542 on draft position. A player one standard
 deviation later in the draft, which is about seventy spots, has roughly one and a half
@@ -18,7 +18,7 @@ times the odds of being out of the league after any given season. That holds aft
 controlling for position, conference, combine testing, rookie and in-season cap share,
 snap share, injuries, team quality, and on-field production.
 
-Other results worth pulling out:
+Other results:
 
 - The effect survives production controls on both sides of the ball, 1.275 for
   offensive skill players and 1.273 for defenders.
@@ -30,7 +30,7 @@ Other results worth pulling out:
 - Quarterback is the one position where the value justifies an early pick, and that
   comes from how hard quarterbacks are to replace rather than from how few there are.
 
-## How it works
+## Methods
 
 There are two models.
 
@@ -97,23 +97,6 @@ otherwise, and the first stage of DoWork.sh unpacks them. Nothing else is needed
 The data comes from nflverse, Pro Football Reference, and College Football Data. The
 scripts in Code/01_Collect show how I pulled it, and the data appendix in the paper
 walks through how each raw file becomes a variable in the model.
-
-## A few things I had to fix along the way
-
-I am listing these because they changed the results and they were not obvious.
-
-I originally used contemporaneous production as a control, which pushed the tree model
-AUC up to 0.80 against 0.73 for the logit. That gap was leakage, not the trees being
-better. Once I lagged production everything came back to about 0.72.
-
-The offensive and defensive models were not carrying the same controls, which made the
-fact that they gave nearly the same answer look more impressive than it was. I now
-report both, matched and unmatched.
-
-Snap counts only go back to 2012 and injury reports to 2009, so any specification using
-them is restricted by draft cohort rather than by season. Filtering on season would have
-cut off the early years of players drafted before the cutoff while keeping their later
-years, which breaks the duration model.
 
 ## License
 
