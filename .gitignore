@@ -1,0 +1,53 @@
+# The raw CSVs are committed gzipped, since a few of them are large enough that
+# GitHub refuses them. DoWork.sh restores them before the build. Ignoring the
+# decompressed copies keeps the same bytes from being tracked twice.
+Data/Raw/**/*.csv
+Data/Raw/*.csv
+
+# Rebuilt from Data/Raw every run, so committing it would risk shipping numbers
+# that no longer match the code that made them.
+Data/Processed/
+Output/Logs/
+Output/Summaries/
+
+# LaTeX
+*.aux
+*.bbl
+*.blg
+*.fdb_latexmk
+*.fls
+*.lof
+*.log
+*.lot
+*.out
+*.synctex.gz
+*.toc
+*.nav
+*.snm
+*.vrb
+
+# Python
+__pycache__/
+*.py[cod]
+*.egg-info/
+.venv/
+venv/
+.ipynb_checkpoints/
+
+# R
+.Rhistory
+.RData
+.Rproj.user/
+Rplots.pdf
+
+# macOS
+.DS_Store
+.DS_Store?
+._*
+.Spotlight-V100
+.Trashes
+
+# Scratch
+Sandbox/
+*.bak
+*.bak.*

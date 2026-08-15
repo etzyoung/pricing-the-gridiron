@@ -1,0 +1,19 @@
+tier,year,pct_of_exits_resolved
+Early (R1-2),1,5.4
+Early (R1-2),2,17.0
+Early (R1-2),3,30.5
+Early (R1-2),4,49.5
+Early (R1-2),5,71.6
+Early (R1-2),6,100.0
+Middle (R3-5),1,18.1
+Middle (R3-5),2,33.1
+Middle (R3-5),3,52.5
+Middle (R3-5),4,71.6
+Middle (R3-5),5,88.5
+Middle (R3-5),6,100.0
+Late (R6-7),1,38.3
+Late (R6-7),2,53.6
+Late (R6-7),3,67.7
+Late (R6-7),4,81.4
+Late (R6-7),5,91.5
+Late (R6-7),6,100.0

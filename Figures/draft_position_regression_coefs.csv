@@ -1,0 +1,13 @@
+"group","label","estimate","lo","hi"
+"Conference (ref: Other/G5)","SEC",-33.45,-39.54,-27.37
+"Conference (ref: Other/G5)","ACC",-27.11,-33.94,-20.28
+"Conference (ref: Other/G5)","Big Ten",-26.01,-32.61,-19.41
+"Conference (ref: Other/G5)","Big 12",-24.15,-31.5,-16.8
+"Conference (ref: Other/G5)","Pac-10/12",-23.69,-30.57,-16.81
+"Conference (ref: Other/G5)","Big East",-19,-28.61,-9.38
+"Position (ref: OL)","QB",-11.15,-21.4,-0.9
+"Position (ref: OL)","DL",-6.47,-13.34,0.4
+"Position (ref: OL)","DB",-3.8,-10.43,2.84
+"Position (ref: OL)","LB",-0.13,-7.51,7.25
+"Position (ref: OL)","WR/TE",0.01,-6.74,6.77
+"Position (ref: OL)","RB/FB",7.77,-0.42,15.96

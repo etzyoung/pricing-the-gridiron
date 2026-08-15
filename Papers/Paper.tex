@@ -1,0 +1,1228 @@
+\documentclass[11pt]{article}
+
+\usepackage[margin=1in]{geometry}
+\usepackage{setspace}
+\usepackage[T1]{fontenc}
+\usepackage[utf8]{inputenc}
+\usepackage{lmodern}
+\usepackage{amsmath, amssymb, amsthm}
+\usepackage{graphicx}
+\usepackage{booktabs}
+\usepackage{float}
+\usepackage{caption}
+\usepackage{bm}
+\graphicspath{%
+  {../Figures/}{../Figures/Duration/}{../Figures/Value/}{../Figures/Surplus/}%
+  {../Figures/Validation/}{../Figures/Markov/}{../Figures/Diagnostics/}%
+}
+\usepackage{fancyhdr}
+\usepackage[hidelinks]{hyperref}
+\usepackage[round]{natbib}
+
+\pagestyle{fancy}
+\fancyhf{}
+\cfoot{\thepage}
+\renewcommand{\headrulewidth}{0pt}
+
+\newcommand{\tabinput}[1]{\input{Tables/#1}}
+
+% =============================================================================
+\begin{document}
+
+\begin{titlepage}
+\centering
+\vspace*{2in}
+{\LARGE \textbf{Pricing the Gridiron:} \par}
+\vspace{0.5em}
+{\Large NFL Draft Mispricing and Player Value \par}
+\vspace{2in}
+{\large Ethan Young \par}
+\vspace{0.5em}
+{Master of Science in Business Analytics \par}
+{University of Central Florida \par}
+\vspace{0.5em}
+{Advisor: Dr. Harry Paarsch \par}
+\vspace{0.5em}
+{\today \par}
+\end{titlepage}
+
+\pagenumbering{roman}
+\setcounter{page}{1}
+\pagestyle{plain}
+\tableofcontents
+\newpage
+
+\pagenumbering{arabic}
+\setcounter{page}{1}
+\pagestyle{fancy}
+\doublespacing
+
+% =============================================================================
+\section{Introduction}
+\label{sec:introduction}
+
+Each spring the thirty-two teams in the National Football League take turns
+selecting the rights to incoming players. The order runs in reverse of the previous
+season's standings, so the weakest teams pick first. The premise behind this
+ordering is that earlier picks are more valuable. Trading behavior reflects the same
+premise, since a team that moves up a few spots near the top of the first round will
+surrender several later picks to do so. This paper asks whether the premium teams pay for
+early picks is worth what those picks actually deliver.
+
+The comparison at the center of the question requires a price for draft picks, and
+the league has a long-standing one. The Jimmy Johnson chart, named for the Dallas
+Cowboys coach whose staff popularized it in the 1990s, assigns a point value to
+every draft slot, with the first overall pick set at the top of the scale and the
+values falling steeply through the first round and more gently thereafter. Teams use
+the chart to price trades, so that to move up, a team must send picks whose point
+values sum to roughly the value of the slot it is acquiring. The chart is therefore a
+revealed statement of what the market believes each pick is worth, and it is the
+benchmark this paper's backtest trades against. If the chart's prices track the
+surplus that picks actually return, the market is efficient; if they do not, there is
+an exploitable gap.
+
+The question this paper addresses is not new. \citet{masseythaler2013} argued that
+the top of the draft is systematically overvalued, coining the phrase ``the loser's
+curse'' to describe the paradox that the worst teams, awarded the highest picks,
+receive the least surplus per unit of draft capital they spend. Their analysis
+predates the 2011 rookie wage scale, which slotted rookie compensation by draft
+position and removed the large negotiated bonuses that once made the very top of the
+draft so expensive. The task of this paper is to test the hypothesis that the wage
+scale era corrected the overpayment with a longer panel of careers.
+
+The approach has two parts. The first is a model of how long drafted players stay in
+the league, estimated as a discrete-time hazard of career duration over the cohorts
+of 2000 through 2020. The second is a revealed-preference model of what teams pay to
+keep players, estimated from contract data by quantile regression, which yields a
+value floor by position and draft slot. Composed through an expected-surplus
+accounting, the two models answer the loser's-curse question directly, identifying
+where along the draft a pick returns the most value net of its cost and whether that
+peak sits at the top of the draft, as the market's prices assume, or below it.
+
+% =============================================================================
+\section{Literature Review}
+\label{sec:literature}
+
+The work behind this project falls into two groups. The first concerns the economic
+question, whether the draft market is efficient and how the value of a pick can be
+recovered from the choices teams make. The second concerns the statistical tools,
+the identification and estimation of duration models and the quantile method behind
+the value floor.
+
+\subsection{The Loser's Curse and Inefficiency in the Draft Market}
+
+\citet{masseythaler2013} ask whether the judgment errors found in laboratory studies
+survive where the stakes are high and the decision makers are experienced
+professionals, and they use the NFL draft as the test. They concluded that the market for picks is not efficient. Teams overvalue the right to pick early to the
+point that the first overall pick is the least valuable selection in the first round
+once its cost is counted, which is the loser's curse of their title. Their method sets the market price of a pick against its surplus value. Under a binding cap the two
+should track each other, but market value falls much faster toward the top of the
+draft, so teams overpay for early picks and surplus peaks near the start of the
+second round. The 2011 rookie wage scale lowered this gap but did not overturn it.
+This project measures the same mispricing through career length, then returns to
+value through the cap, borrowing their framing that a pick is worth the production it
+returns net of its cost.
+
+\subsection{Revealed Preference and Moment Inequalities}
+
+\citet{pakesetal2015} provide the logic behind the value half of this project. They
+show how the inequalities implied by optimizing behavior support estimation. If a
+decision maker chose an action, the expected return from that action is at least as
+large as the return from any alternative, which is a necessary condition that can be
+used without modeling beliefs or solving the full game. The approach assumes no
+parametric form for the disturbances and no restriction on the choice set, at the
+cost of interval rather than point identification, and it separates ordinary
+approximation error from a structural disturbance the agent sees but the researcher
+does not. For this project, that reasoning lets the cap a team carries stand as a
+signal of what it thinks a player is worth, since a binding cap reveals a team's
+valuation through the contracts it holds. The full inequality system is not
+estimated here, and a two-sided attempt at a hard value ceiling was not identified on
+the post-2011 data, which is documented in Appendix~\ref{app:methods}. The
+revealed-preference idea is what justifies reading value off observed pay as a
+one-sided floor.
+
+\subsection{Separating Duration Dependence from Unobserved Heterogeneity}
+
+\citet{elbersridder1982} address a problem at the center of the duration half of the
+project. When a group leaves some state over time, the rate of leaving often appears
+to fall the longer they have stayed, and this can happen for either of two reasons.
+One is true duration dependence, where each individual becomes less likely to leave
+as time passes. The other is unobserved heterogeneity, or frailty, where individuals
+differ in ways that cannot be seen, the high-risk ones leave early, and the survivors
+are increasingly low-risk, which makes the aggregate rate fall on its own. Elbers and
+Ridder prove the two can be separated once the observed covariates vary enough across
+individuals. That result lets this project lean on a rich covariate set and a
+flexible baseline to separate genuine exit dynamics from unobserved differences,
+subject to their caveat that the separation rests on assumptions about the form of
+the frailty distribution.
+
+\subsection{Discrete-Time Methods for Event Histories}
+
+\citet{allison1982} is the reference for the form of the hazard model used here.
+Continuous-time models are strained when time is known only in whole units, a full
+season in this case, and when many records share the same duration. Allison lays out
+the discrete-time alternative. Each history is split into one record per period at
+risk, with the outcome coded as one in the period the event happens and zero
+otherwise, and with the covariates attached for each period. An ordinary logistic
+regression is then run on the stacked records. The likelihood for this stacked problem is the same as the
+discrete-time hazard likelihood, so the logit coefficients are maximum-likelihood
+estimates with correct standard errors, time dummies let the baseline hazard take
+any shape, and expanding the data does not inflate the sample.
+
+\subsection{Quantile Regression}
+
+\citet{koenkerbassett1978} is the founding paper for quantile regression, the tool
+used for the value floor. Where ordinary least squares describes the average of an
+outcome given the covariates, quantile regression describes any point in the
+distribution by weighting positive and negative residuals differently rather than
+squaring them. Equal weighting gives the median, and tilted weighting gives an upper
+or lower tail, with far less sensitivity to outliers and heavy tails. In this project a chosen quantile delivers a
+dependable value for a given position and draft slot.
+
+% =============================================================================
+\section{The Institutional Setting}
+\label{sec:institutions}
+
+To make the economic model clear, this section describes the three institutions that
+govern the market for drafted players, the draft, the rookie wage scale, and the
+salary cap.
+
+The draft assigns each team the exclusive rights to a set of incoming players. It
+runs seven rounds, with the order in each round set in reverse of the previous
+season's standings, adjusted for playoff results and for trades. A drafted player
+cannot sell his services on an open market, because the rights are exclusive. The
+draft is the main way young talent is allocated across teams, and the value of a pick
+is the value of those exclusive rights. The Jimmy Johnson chart introduced above is
+the market's summary of those values, and it prices the trades through which teams
+move up and down the draft order.
+
+Before 2011, rookie pay was negotiated individually, and top picks signed large
+guaranteed contracts before playing a professional snap. The 2011 Collective
+Bargaining Agreement replaced this with a slotted scale, so a player's rookie pay is
+now set mostly by his draft position on a fixed schedule, with little room to
+negotiate. This reform is central to the paper's question. By fixing the cost of each
+slot, the wage scale was expected to end the overpayment at the top of the draft that
+\citet{masseythaler2013} documented. Whether it did is the empirical question here.
+The wage-scale era also defines the estimation window for the value model, since
+contract coverage is near complete from 2011 on, so the value and surplus work uses
+cohorts from 2011 forward even though the duration model uses the full 2000 to 2020
+panel.
+
+Every team plays under a leaguewide salary cap, a hard ceiling on total pay. The
+natural unit for cost or value is share of the cap rather than dollars, because the
+cap is a binding constraint. A player who takes five percent of the cap displaces five percent of the
+resources left for the rest of the roster. Throughout the paper, cost and value are
+measured in cap share, which makes them comparable and removes the effect of a cap
+that rises each year. The league cap in each season is recovered from the contract
+data itself, as the median ratio of a player's cap number to his cap percentage, so
+that every share is expressed against the correct denominator for its year.
+
+A rookie deal runs four years, or five for first-round picks under the fifth-year
+option, and it is priced by the wage scale rather than the market. A player's first
+real market test comes at the second contract, when the team decides whether to
+re-sign him at a negotiated price. Retention at the second contract is a revealed
+preference, since a team that pays to keep a player has shown that its estimate of his
+value is at least the price it pays. Throughout the paper, a second contract is defined
+precisely, following the convention used consistently across the estimation scripts,
+as the first contract a player signs at least three seasons after his draft year. This
+definition is the foundation of the value model in
+Section~\ref{sec:statistical-model} and of the contract-cycle Markov model in
+Section~\ref{sec:interpretation-results}.
+
+% =============================================================================
+\section{The Economic Model}
+\label{sec:economic-model}
+
+Consider a team deciding, each season, whether to keep a player. The player generates
+some value and consumes some cost, both in cap share. Keeping him reveals that the
+value the team sees is at least the cost it pays. Releasing him reveals the opposite.
+Over the rookie contract, the quantity of interest is the expected surplus the player
+returns, meaning the value he delivers net of what he costs, added up over the
+seasons he stays.
+
+Let $v(s)$ be the per-season value of a player drafted at slot $s$, let $c_t(s)$ be
+the slotted cost in season $t$, and let $S(t \mid s)$ be the probability the player
+is still in the league in season $t$. Expected surplus over a $T$-season rookie deal
+is
+%
+\begin{equation}
+\label{eq:surplus}
+\mathbb{E}[\text{surplus} \mid s]
+  \;=\; \sum_{t=1}^{T} S(t \mid s)\,\bigl(v(s) - c_t(s)\bigr).
+\end{equation}
+%
+The survival weighting is the core of the mechanism. A player who never establishes
+himself leaves quickly, so the seasons in which he might have returned value never
+arrive, and his contribution to the sum is cut short by his own short career. A top
+pick carries a high slotted cost $c_t(s)$, but if his survival $S(t \mid s)$ is not
+high to match, the cost is paid without the value being realized. The model does not
+require surplus to rise with draft position. If survival rises more slowly than cost
+as one moves toward the top, expected surplus can peak below the top and fall at the
+very highest picks. The contrast between Equation~\eqref{eq:surplus} and the
+survivor-only sum $\sum_t (v(s) - c_t(s))$, which ignores attrition, is the
+loser's-curse wedge, and the surplus computation reports both so the wedge is visible.
+
+The empirical task is to estimate the three objects in Equation~\eqref{eq:surplus}.
+The cost schedule $c_t(s)$ is observed directly, as the mean rookie cap share within a
+draft-slot bin at each career season. The survival function $S(t \mid s)$ and the
+value floor $v(s)$ must be estimated, and the model for each is developed next. A
+richer version of the same accounting, which distinguishes the cheap rookie deal from
+the repriced veteran deal, is developed as a two-contract decomposition in
+Section~\ref{sec:interpretation-results}.
+
+% =============================================================================
+\section{The Statistical Model}
+\label{sec:statistical-model}
+
+\subsection{A discrete-time hazard model of career duration}
+
+A player's career is observed one season at a time, and many careers are still going
+at the end of the sample, so they are right-censored. This makes career length a
+natural fit for a discrete-time hazard. Let $\theta_{n,t}$ be the hazard, the
+probability that player $n$ exits the league in career season $t$ given that he
+survived through season $t-1$. Following \citet{allison1982}, the hazard is linked to
+a design vector $\bm{x}_{n,t}$ through a logistic form,
+%
+\begin{equation}
+\label{eq:hazard}
+\operatorname{logit}(\theta_{n,t})
+  \;=\; \log\!\frac{\theta_{n,t}}{1 - \theta_{n,t}}
+  \;=\; \bm{x}_{n,t}' \bm{\beta}.
+\end{equation}
+%
+The design vector has the block structure
+%
+\begin{equation}
+\label{eq:design}
+\bm{x}_{n,t} \;=\; \bigl[\, \bm{u}_{n,t},\; \bm{v}_{n},\; \bm{w}_{n,t} \,\bigr],
+\end{equation}
+%
+where $\bm{u}_{n,t}$ is a set of year-in-league indicators that gives the baseline
+hazard its shape, $\bm{v}_{n}$ collects pre-draft fixed traits, and $\bm{w}_{n,t}$
+collects time-varying traits. The exact contents and count of each block are given in
+Section~\ref{sec:specification}. The survival function is the running product of
+period survival,
+%
+\begin{equation}
+\label{eq:survival}
+S(t) \;=\; \prod_{s=1}^{t} \bigl(1 - \theta_{n,s}\bigr),
+\end{equation}
+%
+and the log-likelihood for the person-season panel is the standard discrete-time
+form, summing over every player and every season he is at risk the log-probability of
+the observed exit-or-survival outcome. Writing $z = \bm{x}'\bm{\beta}$ and
+$h = \sigma(z)$ for the logistic function, the mean cross-entropy objective, its
+gradient, and its Hessian are
+%
+\begin{align}
+\label{eq:cost}
+f(\bm{\beta}) &= \frac{1}{N}\sum_{i=1}^{N}
+   \bigl[\log(1+e^{z_i}) - y_i z_i\bigr], \\
+\bm{g}(\bm{\beta}) &= \frac{1}{N}\,\bm{X}'(\bm{h}-\bm{y}), \qquad
+\bm{H}(\bm{\beta}) = \frac{1}{N}\,\bm{X}'\operatorname{diag}\!\bigl(h(1-h)\bigr)\bm{X},
+\end{align}
+%
+where $N$ is the number of person-seasons. The estimator is hand-coded rather than
+taken from a package. It uses Newton-Raphson iteration with the analytic gradient and
+Hessian in Equation~\eqref{eq:cost}, backtracking line search on the objective, and a
+convergence tolerance of $10^{-8}$ on the gradient norm. The numerical care this
+required, and a genuine bug that had to be found and fixed, are described in
+Section~\ref{sec:results} and in full in Appendix~\ref{app:methods}. Standard errors
+come from the observed information matrix, the sum-form Hessian $N \cdot \bm{H}$. A
+rank check on the design guards against separation or collinearity that would prevent
+any optimizer from converging.
+
+\subsection{Duration dependence versus frailty}
+
+Equation~\eqref{eq:survival} can fall over time for two different reasons, and the
+distinction matters for how the results are read. The exit rate can fall because each
+player is genuinely becoming less likely to leave, which is true duration dependence,
+or because the high-risk players leave early and the survivors are a lower-risk group,
+which is unobserved heterogeneity, or frailty. \citet{elbersridder1982} show these can
+be separated with enough covariate variation. A population hazard can appear to fall even while
+individual hazards rise. To check which force is at work, a continuous-time Weibull
+duration model is fit with a multiplicative Gamma frailty term,
+$v_i \sim \mathrm{Gamma}(1, \sigma^2)$, so that the frailty has mean one and variance
+$\sigma^2$. The estimated Weibull shape parameter is $1.29$, above one, which means
+individual exit hazards genuinely rise with tenure. The estimated frailty variance is
+$0.79$, which is large and confirms substantial unobserved differences across players.
+Both forces are therefore present, which is exactly why the flexible baseline
+$\bm{u}_{n,t}$ and the rich covariate set in the main model are needed, since they
+hold apart duration dependence and heterogeneity that would otherwise be confounded.
+The divergence of the Nelson-Aalen cumulative-hazard curves by draft round, shown in
+Appendix~\ref{app:supp}, is the same heterogeneity seen without a parametric model.
+
+\subsection{A revealed-preference value floor}
+
+The second component estimates $v(s)$ from the revealed preference in retention. The
+key idea is that the cap share a team pays a retained player is a lower bound on that
+player's value to the team, because the team would not pay more than the player is
+worth. Writing value in cap-share units as $w_n = \bm{x}_n'\bm{\beta} + \eta_n$ over
+retained player-seasons (those with the exit indicator equal to zero), a retained
+player satisfies $w_n \ge S_{n,t}$, so among players who look like $\bm{x}_n$ the
+value they sustain is bounded below by what they are paid. Reading a single pooled
+floor across the league requires an assumption of common values, that teams share,
+at least approximately, the same valuation of a given player type, so that the
+surplus $v(s) - c_t(s)$ ranks players the same way regardless of which team holds
+the contract. Under heterogeneous valuations each team would carry its own surplus
+ranking, and pooling contracts from thirty-two teams would confound differences in
+players with differences in team preferences. The paper proceeds under common values
+and reads the resulting quantity as a league-level floor rather than a team-specific
+one. A high quantile of the
+sustained value, as a function of $\bm{x}_n$, is therefore a value floor. Formally,
+for a quantile $q$,
+%
+\begin{equation}
+\label{eq:qreg}
+Q_q\!\bigl(\text{cap share} \mid \bm{x}_n\bigr) \;=\; \bm{x}_n' \bm{\beta}_q,
+\end{equation}
+%
+estimated by quantile regression \citep{koenkerbassett1978}. The design $\bm{x}_n$ is
+an intercept, position indicators with defensive back as the reference, conference
+indicators with the ACC as the reference, and the standardized pick percentile,
+forty-yard dash, bench press, and body mass index. The continuous covariates are
+standardized to mean zero and the conference dummies sit at their reference, so the
+canonical floor for position $p$ at quantile $q$ has the closed form
+%
+\begin{equation}
+\label{eq:floor}
+\text{floor}_p(q) \;=\; \beta_q[\text{intercept}] + \beta_q[\text{pos}_p],
+\end{equation}
+%
+which is the floor for an average-combine player of that position, defensive back
+being the intercept alone. The headline floor is read at $q = 0.85$. Inference uses a
+player-clustered block bootstrap that resamples whole players with replacement,
+because players contribute many seasons and resampling individual rows would ignore
+the within-player dependence and understate the standard errors. Value can be measured
+three ways, ordered here by how cleanly each isolates the team's commitment. The
+per-season cap hit (\texttt{cap\_share}) comes first, then the average-per-year value
+of the contract (\texttt{apy\_share}), which is undistorted by in-year restructures,
+and finally the annualized guaranteed money (\texttt{gtd\_share}).
+
+The value model is deliberately one-sided. We address this limitation here rather than leaving it to an appendix.
+The natural companion to a floor is a ceiling, an upper bound on value from the fact
+that a team declined to pay more, and a two-sided attempt to bound value from both
+directions was made. It failed to identify a hard ceiling on the post-2011 data. The
+release-based route is infeasible because releases in this era are inexpensive or are
+followed by repricing upward, so a release does not reveal that value fell below a
+threshold, and the moment-inequality route is infeasible because the region between
+value and cost that the inequalities would exploit is empty on this data. Putting
+value on the left-hand side of Equation~\eqref{eq:qreg} also removes the salary
+endogeneity that defeated the two-sided attempt. The consequence is that this paper
+identifies a one-sided floor and reads the upper quantile of the value distribution as
+a star-outcome tail, not as a hard ceiling. Appendix~\ref{app:methods} documents the
+failed two-sided attempt in full.
+
+\subsection{Composition into surplus}
+
+With the hazard model giving $S(t \mid s)$, the quantile floors giving $v(s)$, and
+the observed slotted schedule giving $c_t(s)$, the three combine through
+Equation~\eqref{eq:surplus} into expected surplus by draft slot. The composition takes three
+inputs. Survival comes from a reduced hazard, containing the pick percentile,
+position, and the season baseline, so that it varies smoothly with draft slot. Value
+is evaluated at the position floor. Cost is read from the rookie schedule in the
+panel, binned into the draft-slot ranges below, which are finer at the top of the
+draft where the economic question is sharpest,
+%
+\begin{equation*}
+[1,8],\; [9,16],\; [17,32],\; [33,48],\; [49,64],\; [65,96],\; [97,128],\;
+[129,192],\; [193,256].
+\end{equation*}
+%
+This composition is the synthesis the results in Section~\ref{sec:results} present.
+
+% =============================================================================
+\section{The Data}
+\label{sec:data}
+
+The analysis draws on public data from three families of sources, assembled into the
+person-season panel that every model in the paper uses. This section introduces the
+sources and the shape of the assembled data, while Appendix~\ref{app:data} documents
+the full construction, variable by variable, including the joins, the fixes for
+several real data-quality problems, and the exact definition of every covariate.
+
+The draft, biographical, and college data come from nflverse and from College
+Football Data, which supply draft events, player identifiers, positions, and college
+conference. Physical measurements come from the scouting combine. On-field data, snap
+counts, depth charts, injuries, and team schedules come from nflverse and
+Pro-Football-Reference. Contract and cap data come from an aggregation of Over the Cap
+records distributed through nflverse. From these, the pipeline builds one row per
+drafted player per career season, records whether the player exited the league that
+season, and attaches the draft-time and time-varying covariates that enter the hazard
+model.
+
+The estimation panel covers the draft cohorts of 2000 through 2020, comprising
+$30{,}046$ person-seasons across $5{,}350$ players, with careers right-censored at the
+2025 season. Contract coverage is near complete only in the rookie-wage-scale era, so
+the value and surplus analyses restrict to cohorts from 2011 forward, while the
+duration model uses the full panel. Two data problems are worth noting here because
+they materially affected the estimates and are resolved in the build. The first is a
+snap-count join that had silently produced all-zero values because of a column-name
+mismatch. The second is a player-identifier collapse in which roughly $256$
+draftees with no external identifier had been stamped onto a single shared identifier
+of zero. Both fixes are documented in Appendix~\ref{app:data}. A further correction
+assigns each player his actual team each season, taken from depth charts, rather than
+his drafting team, which changed the team-quality covariate for more than ten thousand
+person-seasons.
+
+% =============================================================================
+\section{Empirical Specification}
+\label{sec:specification}
+
+The design vector $\bm{x}_{n,t} = [\bm{u}_{n,t}, \bm{v}_{n}, \bm{w}_{n,t}]$ of
+Equation~\eqref{eq:design} is described below at its widest, the specification that
+carries every block. Not every specification carries all of it, since two of the
+time-varying covariates do not span the panel, so the headline specification of
+Section~\ref{sec:results} holds $k = 35$ covariates and the widest one holds $k = 37$.
+The blocks are grouped as follows.
+
+The baseline block $\bm{u}_{n,t}$ is $15$ year-in-league indicators, $u_{01}$ through
+$u_{15}$, one for each season of career tenure. These give the baseline exit hazard a
+fully flexible shape rather than imposing a parametric form, and they absorb effects
+such as the elevated exit risk of the first two seasons.
+
+The pre-draft fixed block $\bm{v}_{n}$ holds $19$ traits observed at or before the
+draft. They are the standardized draft percentile \texttt{pick\_pct\_std}; the combine
+measures \texttt{forty\_std}, \texttt{bench\_std}, and \texttt{bmi\_std}; a
+weight-by-forty interaction \texttt{wt\_forty\_inter}; the standardized rookie cap
+share \texttt{cap\_rookie\_std}; seven position-group indicators, with defensive back
+the reference among eight groups (QB, RB/FB, WR/TE, OL, DL, LB, DB, ST); and six
+conference indicators, with the reference a pooled other and Group-of-Five category.
+Draft position enters as a percentile rather than a raw pick number so that it is
+comparable across cohorts of different sizes and across eras, then standardized so its
+coefficient is on a per-standard-deviation scale. Body mass index enters as the single
+body-composition measure, $\text{BMI} = 703 \times \text{weight} / \text{height}^2$,
+in place of separate height and weight terms that would be collinear with it. The
+weight-by-forty interaction captures the joint fact that heavier players tend to run
+slower, so the two measures are more informative together than apart.
+
+The time-varying block $\bm{w}_{n,t}$ holds $4$ traits that change season to season.
+They are the standardized cap hit \texttt{cap\_pct\_std}, the standardized snap share
+\texttt{snap\_pct\_std}, standardized weeks missed to injury
+\texttt{weeks\_missed\_std}, and the standardized lagged team win percentage
+\texttt{team\_winpct\_std}, where the win percentage is the player's actual team's
+record in the prior season. Snap share is available from 2012 forward and injury data
+from 2009 forward, so a specification carrying either is restricted to draft cohorts
+from 2012 on rather than filling the early seasons with a value that was never
+measured. The restriction is imposed on the cohort rather than on the season so that
+no career spell is left truncated. One consequence is arithmetic. No player drafted in
+2012 or later has yet reached a fifteenth career season, so the indicator $u_{15}$ is
+identically zero on those cohorts and is dropped, which is why the widest
+specification holds $37$ covariates rather than the $38$ the blocks would otherwise
+sum to. Production covariates carry a \texttt{prod\_} prefix and enter with a lag
+when a specification includes them, so that contemporaneous production cannot
+mechanically predict same-season exit.
+
+Eleven specifications are estimated, and the labels used in the results deserve
+definition, since they differ in the covariates they carry, in the players they
+retain, or in both. The core specification holds the draft percentile with the
+position, conference, and year-in-league indicators and nothing else. The combine
+specification adds the four athletic measures. The contracts specification, which is
+the headline, adds the rookie cap share and the in-season cap share. Those three are
+nested and are estimated on the full panel. The next two impose the cohort
+restriction that snap and injury coverage forces. The headline is refit on cohorts
+from 2012 forward, which changes the sample and holds the covariates fixed, and the
+full specification then adds snap share, weeks missed, and lagged team win percentage
+to those same cohorts, which changes the covariates and holds the sample fixed. The
+complete-case specification returns to the full cohort range and drops players with
+any missing combine measure rather than imputing one. The pooled production
+specification adds the three offensive production measures along with snap share,
+injury, and team quality to the full panel. The skill subset restricts to
+quarterbacks, running backs, and receivers and tight ends, whose contributions are
+recorded cleanly in the box score, first without and then with those production
+measures. The final two restrict instead to defensive backs, defensive linemen, and
+linebackers, the first carrying the box-score composite of
+Section~\ref{sec:specification} on all cohorts, the second carrying the offensive
+control set on cohorts from 2012 forward so that the two sides of the ball are
+compared on equal terms.
+
+The samples differ enough across those eleven that the estimates should not be read
+as a single sequence. Four of them use the full panel of $30{,}046$ person-seasons
+and $4{,}780$ exits, namely the core, combine, contracts, and pooled production
+specifications. The two cohort-restricted specifications hold $12{,}555$
+person-seasons and $1{,}737$ exits, a little over forty percent of the panel, with the
+smaller share of exits reflecting the greater censoring among players drafted more
+recently. The complete-case specification retains $17{,}822$ person-seasons and
+$2{,}631$ exits, so requiring a full set of combine measures discards roughly two
+fifths of the panel. The two skill
+specifications hold $9{,}231$ person-seasons and $1{,}576$ exits. The defensive
+specification holds $15{,}017$ person-seasons and $2{,}352$ exits, and its matched
+counterpart holds $6{,}425$ and $855$. The two smallest are the ones whose standard
+errors are widest, which is worth carrying into any comparison drawn between them and
+the estimates above.
+
+Estimation is performed throughout on the standardized percentile, so every reported
+coefficient and odds ratio is per standard deviation of draft position; where results
+are reported in concrete draft slots, the percentile estimates are mapped back onto
+the raw pick axis for readability. The construction of every variable in
+$\bm{x}_{n,t}$, including the raw sources, the joins, and the standardization, is given
+in Appendix~\ref{app:data}.
+
+The methodology for defensive production is different than offensive skill positions, whose
+contributions show up cleanly in the box score. For each defensive player-season, the
+available counting statistics (solo and assisted tackles, tackles for loss, sacks,
+quarterback hits, interceptions, passes defended, forced fumbles, and defensive
+touchdowns) are turned into z-scores within position group and season. A defensive
+back is compared to other defensive backs that year rather than to pass rushers, and
+the z-scores are averaged into a single standardized index. A box-score composite is
+used rather than a play-level metric such as EPA-allowed because attributing
+play-level value to an individual defender requires participation data that is
+available only from 2016 forward, under half the panel, whereas box-score statistics
+are available for every cohort in the panel. Coverage at the cohort level is not the
+same as coverage at the player-season level. About $11$ percent of defensive
+player-seasons carry no recorded defensive stat line at all, a share that runs near
+$26$ percent in 2000 and settles between $6$ and $10$ percent thereafter, so the
+composite is accompanied by an indicator for a missing stat line rather than being
+filled in silently. That indicator is informative rather than a nuisance, since a
+defender with no recorded stat line is typically one who barely played, and its
+estimated odds ratio of $2.87$ confirms as much. The composite and the indicator
+together are the defensive quality control used in Section~\ref{sec:results}.
+
+Combine measurements are missing for many players, and the missingness is not random.
+Little's test rejects the null that the data is missing completely at random
+($p < 0.001$). The pattern is driven by position, since roughly $97$ percent of
+quarterbacks and $92$ percent of special-teams players skip the timed drills, because
+those positions are not evaluated on forty-yard dash times the way skill players are.
+Filling missing values with zero would confuse a player who did not run with one who
+ran slowly, so the results are checked with a complete-case model that drops players
+with missing combine data rather than imputing. The complete-case pick odds ratio is
+$1.466$, close to the headline $1.542$, so the mispricing result does not depend on
+how missing combine data is handled.
+
+% =============================================================================
+\section{Economic Interpretation of the Parameters}
+\label{sec:interpretation-params}
+
+Before the fitted values, it helps to state what the parameters of
+Equation~\eqref{eq:hazard} mean. The coefficient on \texttt{pick\_pct\_std} enters the
+exit hazard, so a positive coefficient means players drafted later, meaning a higher
+percentile and closer to the end of the draft, exit at higher per-season odds.
+Expressed as an odds ratio near $1.54$, this result implies that each added standard
+deviation of draft position multiplies the per-season odds of leaving by about one
+and a half. This is the quantitative content of the claim that draft position
+predicts survival, and, as the next section shows, it does not shrink when production
+and combine controls are added.
+
+Three qualifications keep that number from being read as more than it is. The quantity
+is a per-season exit hazard conditional on survival, so it describes the odds that a
+player who begins career season $t$ in the league fails to return for season $t+1$,
+not the odds that he ever leaves. The scale is one standard deviation of the draft
+percentile rather than one pick, which in a draft of roughly $256$ selections is on
+the order of seventy places on the board, so the estimate makes no claim about sliding
+a single spot. Odds are also not probabilities. Multiplying the odds by $1.54$ raises
+a baseline exit probability of $0.10$ to about $0.15$ and a baseline of $0.30$ to
+about $0.40$, so the same coefficient implies a larger change in probability for
+players already at high risk, which is why the baseline hazard by career season is
+reported alongside it.
+
+The comparison also holds fixed only what the model measures, namely career season,
+position group, conference, the combine measures, and the cap variables. The frailty
+variance of $0.79$ reported in Section~\ref{sec:statistical-model} indicates that
+substantial differences across players remain unmeasured after all of it, and that
+qualification separates two readings of the same estimate. Under the first, teams
+observe more at the draft than the analyst does, so the pick percentile stands in for
+scouting information that never enters the design, and late picks exit sooner because
+they were worse players in ways the model cannot see. Under the second, draft position
+itself changes the treatment a player receives, since a team that spent a first-round
+pick grants more opportunity before writing the player off than it grants a
+seventh-round pick of equal ability. A conditional association cannot separate these,
+and this paper does not claim to. The surplus calculation of
+Section~\ref{sec:statistical-model} does not require the separation, since it needs
+the survival probabilities to be accurate rather than causal. What the surplus result
+establishes is that the price paid for early picks is not recovered in expected
+career value, whichever of the two mechanisms produces the survival gap.
+
+The combine coefficients carry the opposite lesson. Measured athleticism, the
+forty-yard dash, the bench press, and the rest, does not predict survival once draft
+position is known. The reading is that whatever the combine measures is already built
+into the pick, since teams see the same numbers and price them into where they draft a
+player, so the numbers add nothing on top of the pick. The combine is not useless to
+teams. It is simply not informative about survival beyond the draft decision it helps
+produce.
+
+Several other covariate estimates are worth reading directly, because they describe
+who survives in the league and who does not. Snap share lowers exit risk substantially,
+with an odds ratio near $0.784$, so a player one standard deviation higher in snap
+share faces roughly a fifth lower odds of exiting that season. Injury cuts the other
+way, with an odds ratio near $1.096$ on weeks missed, and a stronger team lowers exit
+odds slightly, at $0.936$ on the prior season's win percentage. Contract status splits
+in a revealing way. A higher
+current cap hit lowers exit odds sharply, with an odds ratio near $0.344$, while a
+richer rookie deal raises them, with an odds ratio near $1.137$. A team keeps the
+player it is already paying, but an expensive rookie contract marks a high pick who
+has not yet earned the slot. Special-teams players exit much more slowly than other
+groups, with an odds ratio near $0.254$, which fits narrow but durable roles.
+
+The value model can be read past the floor as well. The floor is one quantile of the
+pay distribution, but reading across the quantile process of Equation~\eqref{eq:qreg}
+clarifies what a draft pick actually buys. At the lower quantiles, meaning the typical
+outcome, the pick-percentile coefficient is small and the positions cost about the
+same, so draft position barely matters for a typical player. The value gradient on
+draft position steepens in the upper tail. A high pick does not protect a team from a
+bad outcome; it buys a better shot at a star, and the draft-position gradient that is
+flat for typical players is steep for the ceiling. A hard ceiling is not identified on
+this data, so this upper-tail reading is stated as a star-outcome tail rather than a
+bound, consistent with Section~\ref{sec:statistical-model}.
+
+% =============================================================================
+\section{Estimation and Results}
+\label{sec:results}
+
+The discrete-time hazard is estimated by hand-coded maximum likelihood, and the
+estimation is worth describing because it involved a real numerical problem that had to
+be diagnosed rather than optimized around. In the first working version,
+Newton-Raphson failed to make progress. Over $200$ iterations the gradient norm never
+fell, even though a cross-check optimizer converged cleanly on the same data. The
+cause was not ill-conditioning in the usual sense but a scaling bug in the routine
+that returned the objective, gradient, and Hessian. The gradient was averaged over the
+$N$ person-seasons while the Hessian was left as a sum, so the Newton step
+$\bm{H}^{-1}\bm{g}$ was too small by a factor of $N$. With $N = 30{,}046$, every
+Newton step moved about one thirty-thousandth of a true step, so the iteration crawled
+and the gradient norm never reached tolerance.
+
+The diagnosis came from the cross-check. A quasi-Newton BFGS routine, run
+independently from a zero start, converged without trouble, because BFGS builds its own
+approximation to the inverse Hessian from the sequence of gradients and never uses the
+analytic Hessian at all. The fact that BFGS succeeded exactly where
+Newton-Raphson stalled pointed to the Hessian, not the data, as the problem. The fix was to divide the Hessian
+by $N$ so that it matched the averaged gradient, and to compute the objective as the
+mean cross-entropy through a numerically stable softplus rather than through
+$1 - h$. With the scaling corrected, Newton-Raphson converges cleanly to a gradient
+norm of $4.05 \times 10^{-10}$, and it is the Newton-Raphson estimate that the paper
+reports. BFGS is retained only as an independent cross-check, and the maximum absolute
+difference between the Newton-Raphson and BFGS coefficient vectors confirms the two
+agree. The observed-information standard errors are computed from the sum-form Hessian,
+$N$ times the averaged Hessian, so they are unaffected by the change. This episode is
+the kind of thing a canned optimizer would have hidden. Hand-coding the estimator made
+the scaling bug visible and fixable.
+
+The pooled discrete-time hazard model, estimated over the full multi-cohort panel,
+gives an odds ratio on the standardized draft percentile of about $1.542$. The
+estimate is precise and robust. It survives the addition of production and combine
+controls, and it holds close to symmetrically on the offensive and defensive
+subsamples. The combine coefficients are indistinguishable from zero throughout, with
+the forty-yard dash at an odds ratio of $0.994$, the bench press at $0.984$, and body
+mass index at $0.946$, none of them significant at conventional levels.
+Figure~\ref{fig:spec-forest} shows the specifications as a forest plot, and
+Figure~\ref{fig:baseline-hazard} shows the estimated baseline hazard across career
+seasons.
+
+Two of the rungs in the forest plot restrict the sample as well as the covariates, since snap counts
+begin in 2012 and injury reports in 2009, and no covariate that does not exist for the
+early panel can be added to it without inventing values. The restriction is imposed on
+the draft cohort rather than on the season, which keeps every career spell whole; a
+filter on the season would discard the early years of players drafted before the
+cutoff while retaining their later years, which left-truncates those spells. To
+separate the effect of the restriction from the effect of the new covariates, the
+headline specification is also estimated on the restricted cohorts alone. Reported in
+log odds, where the steps add, the headline is $0.4334$ on the full panel and $0.4096$
+on cohorts from 2012 forward, and adding snap share, weeks missed, and team win
+percentage to those same cohorts moves it to $0.3932$. The restriction accounts for
+rather more of the total decline than the covariates do, and the movement attributable
+to the covariates is smaller than one standard error on the restricted estimate. The
+three time-varying controls, in other words, do very little once draft position,
+position group, conference, the combine measures, and the two cap variables are
+already in the model.
+
+The weaker pick effect on the later cohorts, an odds ratio of $1.506$ against $1.542$
+on the full panel, admits two readings that this design cannot separate. Cohorts from
+2012 forward are entirely post-wage-scale, so a modest attenuation is what the
+compressed rookie cost schedule would predict. The restricted panel also observes
+mostly early career seasons, since its players have had less time to accumulate them,
+so if the pick effect varies with tenure then the restriction changes the estimate for
+a reason that has nothing to do with the collective bargaining agreement. The second
+explanation is sufficient on its own, and this paper does not claim the first.
+
+\begin{figure}[H]
+  \centering
+  \includegraphics[width=0.8\textwidth]{fig7_spec_forest}
+  \caption{Hazard estimates across specifications. The odds ratio on the standardized
+  draft percentile stays above one throughout, and declines only where the sample is
+  restricted or production controls enter.}
+  \label{fig:spec-forest}
+\end{figure}
+
+\begin{figure}[H]
+  \centering
+  \includegraphics[width=0.8\textwidth]{fig7_baseline_hazard}
+  \caption{Estimated baseline exit hazard by career season, from the year-in-league
+  indicators $u_{01}$ through $u_{15}$.}
+  \label{fig:baseline-hazard}
+\end{figure}
+
+As an external check on the discrete-time form, a Cox proportional-hazards model
+estimated on the same data returns a hazard ratio on draft position of about $1.53$,
+close to the logit odds ratio of $1.54$. With both models sharing the
+proportional-hazards form, the agreement is a robustness check. A standard
+continuous-time model reproduces the discrete-time result rather than depending on its
+functional form. The Cox fit also yields the life table, presented as survival by
+draft tier in Figure~\ref{fig:life-table}, where early picks, roughly rounds one and
+two, survive to later seasons at markedly higher rates than late picks.
+
+\begin{figure}[H]
+  \centering
+  \includegraphics[width=0.8\textwidth]{fig7_life_table}
+  \caption{Model-implied life table showing survival by career season, stratified by
+  draft tier.}
+  \label{fig:life-table}
+\end{figure}
+
+To show that the interpretable logit hazard gives up nothing in accuracy, it is
+benchmarked against a generalized additive model, a random forest, and a histogram
+gradient-boosted tree, all given the same information. The evaluation is a forward
+temporal holdout. The models are trained on the cohorts before 2015 and tested on the
+2015 through 2020 cohorts, so a player's own seasons can never sit on both sides of
+the train-test boundary and there is no within-player leakage. Post-treatment
+covariates such as the in-season cap hit are excluded from the benchmark, because they
+are a consequence of being valued rather than a pre-draft signal, and including them
+would inflate accuracy through reverse causation. A grouped cross-validation by cohort
+provides a stability check that does not privilege one split.
+
+The three comparison models relax the logit in different directions, which is what
+makes the comparison informative rather than mechanical. The generalized additive
+model retains the single index and lets each covariate enter through a smooth
+transformation rather than through its level, so it remains a restricted version of
+nothing more than the logit with richer features. The random forest and the
+gradient-boosted tree abandon the single index outright. The first grows trees on
+resampled data using randomly chosen subsets of the covariates and averages over them,
+which controls the tendency of a single tree to overfit. The second combines many
+deliberately weak trees, each weighted to absorb the errors of its predecessors. Both
+buy flexibility in the conditional mean at the cost of interpretation, since neither
+returns a coefficient that can be read as an effect. A more flexible model cannot fit
+worse in sample, so the question is never whether the ensembles fit better; it is
+whether they predict better out of sample by enough to justify what they give up.
+
+All four models are indistinguishable on ranking, with areas under the ROC curve near
+$0.67$, spanning $0.669$ to $0.673$ across the four. An area under the curve carries
+little meaning in isolation, since no threshold-free ranking measure is good or bad on
+its own, and acquires meaning only against an alternative. The alternative here is
+three models with far more freedom, and they do not separate from the logit, so the
+interpretable model is effectively free. Figure~\ref{fig:benchmark} shows the
+comparison, and Figure~\ref{fig:auc-time} shows the time-dependent AUC. The
+predictive signal is sharp early in a career and decays toward a coin flip after about
+the sixth season.
+
+The timing of that decay is not arbitrary. Rookie contracts run four years, five for
+first-round selections whose fifth-year option is exercised, so the first five seasons
+are the window in which draft position still governs how a player is treated on a
+roster. From the sixth season on, every survivor is on a negotiated veteran deal and
+several years of on-field evidence have accumulated, at which point what was knowable
+at the draft has been superseded by what has since been observed. The predictive
+content of draft position expires at roughly the same time as the contract it priced.
+
+The apparent recovery in the tenth season should not be read as a return of predictive
+power. The four models track one another within four hundredths of a point through the
+ninth season and then separate by nearly nine hundredths in the tenth, which is the
+signature of noise rather than of signal. That estimate rests on $19$ exits among
+$104$ players still at risk. A Hanley-McNeil standard error for an area under the
+curve computed on that many cases is roughly $0.07$, so the interval around the point
+runs from about $0.55$ to about $0.84$, and the gap from the ninth season carries a
+$z$ statistic near $1.5$. The series is drawn through the tenth season for
+completeness, and the last two markers rest on samples thin enough to carry little
+information.
+
+\begin{figure}[H]
+  \centering
+  \includegraphics[width=0.8\textwidth]{fig7_benchmark}
+  \caption{Predictive benchmark. The interpretable logit hazard matches the
+  generalized additive model and the tree ensembles on out-of-sample accuracy.}
+  \label{fig:benchmark}
+\end{figure}
+
+\begin{figure}[H]
+  \centering
+  \includegraphics[width=0.8\textwidth]{fig7_auc_by_time}
+  \caption{Time-dependent AUC by season-in-career. Prediction is sharp early and
+  decays with tenure.}
+  \label{fig:auc-time}
+\end{figure}
+
+The models also match on calibration, not just ranking, which is the property a front
+office actually needs. When the model predicts a player has a thirty percent chance of
+exiting, about thirty percent of such players should exit. Measured out of sample, the
+Brier score is $0.105$ for the logit and $0.105$ for the gradient-boosted tree,
+essentially identical, and the reliability curves track the diagonal for both the
+premium and non-premium position tiers. The permutation-importance analysis on the
+benchmark reinforces the headline. The draft-pick percentile is the dominant predictor
+of survival, with a permutation AUC drop several times larger than that of the next
+feature.
+
+One covariate warrants a note on its differing treatment. The in-season cap share
+enters the hazard model but is withheld from the predictive benchmark. The two
+exercises ask different questions of it. The hazard model conditions on cap share to
+ask whether draft position still predicts exit among players the market has already
+priced similarly, which is precisely the comparison that makes the estimate a
+statement about mispricing rather than about talent. The benchmark asks how well exit
+can be forecast from what is knowable in advance, and a covariate realized after the
+draft cannot serve that purpose without importing reverse causation. Conditioning on a
+post-treatment variable and forecasting with one are not the same act, and the cap
+share is admitted to the first and refused the second on that ground.
+
+A threshold-dependent view sharpens one practical point. A single fixed probability
+cutoff, learned on the training cohorts, over-flags rookies and under-flags veterans,
+because the exit rate rises with tenure. Allowing the cutoff to vary by career season,
+with the season-specific threshold still learned only on the training cohorts and
+applied to the held-out cohorts, roughly doubles second-year recall relative to the
+fixed cutoff. The detail is reported in Appendix~\ref{app:supp}.
+
+The quantile-regression value floors of Equation~\eqref{eq:floor}, estimated on
+retained players in cap-share units at $q = 0.85$, decline monotonically from
+quarterback down to special teams, from roughly $0.074$ of the cap per season at
+quarterback to roughly $0.015$ at special teams. Figure~\ref{fig:value-floors} shows the position-specific floors, and Figure~\ref{fig:quantile-fan} the quantile process the floor is read from.
+
+\begin{figure}[H]
+  \centering
+  \includegraphics[width=0.8\textwidth]{fig7_value_floors}
+  \caption{Revealed-preference value floors by position at $q=0.85$, in cap share.}
+  \label{fig:value-floors}
+\end{figure}
+
+\begin{figure}[H]
+  \centering
+  \includegraphics[width=0.8\textwidth]{fig7_quantile_fan}
+  \caption{The quantile process for cap share. The value floor is read at the upper
+  quantile, and the steepening pick gradient in the tail is the star-outcome reading.}
+  \label{fig:quantile-fan}
+\end{figure}
+
+Composing the survival function, the value floors, and the observed slotted cost
+schedule through Equation~\eqref{eq:surplus} gives the central result.
+Figure~\ref{fig:surplus-slot} plots expected surplus against draft slot. Surplus does
+not peak at the top of the draft. It peaks in the range of picks roughly $17$ through
+$48$, and the realized surplus, validated against second contracts, is highest for
+picks in the range $6$ through $15$ rather than at the first pick. The survivor-only
+sum that ignores attrition would place more value at the top, and the gap between it
+and the survival-weighted surplus is the loser's-curse wedge.
+
+\begin{figure}[H]
+  \centering
+  \includegraphics[width=0.85\textwidth]{fig7_surplus_slot}
+  \caption{Expected surplus by draft slot. The peak lies below the top of the draft,
+  so the loser's curse persists under the rookie wage scale.}
+  \label{fig:surplus-slot}
+\end{figure}
+
+The concentration of surplus across slots can be summarized in one number. The Gini
+coefficient of draft surplus is $0.28$, which indicates moderate concentration, with a
+minority of slots carrying a disproportionate share of the value.
+Figure~\ref{fig:concentration} shows the concentration curve behind this figure.
+
+\begin{figure}[H]
+  \centering
+  \includegraphics[width=0.8\textwidth]{fig7_concentration}
+  \caption{Concentration of draft surplus across slots, with a Gini coefficient of
+  about $0.28$.}
+  \label{fig:concentration}
+\end{figure}
+
+% =============================================================================
+\section{Interpretation of the Results}
+\label{sec:interpretation-results}
+
+The results confirm the prediction of the economic model in
+Section~\ref{sec:economic-model}. Survival rises more slowly than slotted cost as one
+approaches the top of the draft, so the survival-weighted surplus in
+Equation~\eqref{eq:surplus} is truncated most where cost is highest, and the peak of
+surplus is pushed below the top. The wage scale compressed the cost schedule but did
+not close the gap between cost and survival-weighted value at the top, so the loser's
+curse survives in a smaller but real form.
+
+A natural objection to a surplus measure built from pay is that pay and career length
+are themselves correlated, around $0.6$ in this data. The surplus formula handles this
+directly. It uses a player's pay only in the seasons he actually played, and weights
+each season by the probability he survived to it. A player who leaves early
+contributes pay for only the seasons he was present, so the correlation between pay and
+length is built into Equation~\eqref{eq:surplus} rather than left to bias it.
+
+The near symmetry of the offensive and defensive results indicates that the pattern is
+not peculiar to one side of the ball. With the box-score composite of
+Section~\ref{sec:specification} included, the defensive pick effect remains, at an
+odds ratio of $1.273$ against $1.275$ on the offensive skill subsample, and the
+defensive production effect is strongly protective at an odds ratio of $0.254$, so
+that a more productive defender is much less likely to exit and the draft-position
+mispricing for defenders is not merely a proxy for unmeasured quality.
+
+Two estimates landing that close invites a comparison the specifications do not
+support on their own, since the offensive and defensive models are fit on different
+players with different production measures. A defensive specification carrying the
+same time-varying controls as the offensive one, namely snap share, weeks missed, and
+team win percentage alongside the cap share, is therefore estimated as well. That
+matched specification requires the restriction to cohorts from 2012 forward that snap
+data forces, which cuts the defensive panel to $6{,}425$ person-seasons, and it
+returns an odds ratio of $1.308$ with a standard error of $0.060$. The interval around
+it covers the offensive estimate comfortably, so the symmetry survives being tested on
+equal terms, at the cost of a sample less than half the size.
+
+Crossing surplus with position shows that the pooled curve averages over very
+different shapes. Figure~\ref{fig:surplus-slot-position} draws expected surplus by
+draft slot separately for each position group. The quarterback curve sits high and
+nearly flat across the whole draft, so a first-round quarterback returns roughly
+$0.18$ in cap share and the value barely falls with draft position, while the
+running-back curve is low everywhere and turns negative in the late rounds. A
+first-round quarterback returns on the order of twenty times the surplus of a
+first-round running back. Each position curve uses that position's own survival, so
+the crossed surplus refines rather than exactly decomposes the pooled curve, and a
+count-weighted average of the position cells reconciles to the pooled curve within a
+small tolerance, a consequence of Jensen's inequality that the computation checks
+explicitly. Thin position-by-slot cells, those with few players, are flagged and not
+over-read.
+
+\begin{figure}[H]
+  \centering
+  \includegraphics[width=0.85\textwidth]{fig7_surplus_slot_position}
+  \caption{Expected surplus by draft slot, drawn separately by position. The
+  quarterback curve is high and flat, while the running-back curve is low and turns
+  negative late. Sparse cells are drawn hollow.}
+  \label{fig:surplus-slot-position}
+\end{figure}
+
+Scarcity does not explain the quarterback premium. A quarterback and a running back
+are equally scarce on the field, one of each at a time, yet the quarterback is worth
+about three and a half times as much by the positional value index, roughly $2.34$
+against $0.66$. Equal scarcity with unequal value rules scarcity out, and measured
+production does not close the gap either, which leaves non-substitutability as the
+explanation. A team cannot assemble one quarterback's contribution from two lesser
+ones the way it might at other positions. Figure~\ref{fig:qb-scarcity} presents the
+scarcity check.
+
+\begin{figure}[H]
+  \centering
+  \includegraphics[width=0.8\textwidth]{fig7_qb_scarcity}
+  \caption{The quarterback premium is not explained by scarcity, since equally scarce
+  positions command very different value.}
+  \label{fig:qb-scarcity}
+\end{figure}
+
+The clearest recommendation of the model, trade draft capital out of the top and into
+the middle rounds, is tested in a leave-one-cohort-out backtest. For each held-out
+draft year, the decision of whether the middle rounds are more efficient per unit of
+draft capital is formed on the other cohorts, so the rule never sees the year it is
+judged on, and efficiency is then measured on that year's realized outcomes.
+Efficiency is realized surplus per unit of draft capital, where draft capital is
+priced by the conventional Jimmy Johnson chart, the top tier is picks one through
+twelve, the value tier is picks thirty-three through ninety-six, and realized surplus
+is a player's second-contract cap share net of his rookie cap share, read from actual
+contracts so the measure is not circular. The naive benchmark is the chart itself,
+which prices picks so that value is proportional to draft-capital points and therefore
+expects no gain from trading down.
+
+The middle rounds win. Measured as a pooled ratio across all held-out years, which
+avoids the small-denominator instability of averaging per-year ratios when a thin top
+tier drives its efficiency near zero, each point of draft capital buys several times
+more realized surplus in the value tier than at the top. The trade-down rule beats the
+naive chart in the large majority of held-out draft classes.
+Figure~\ref{fig:backtest} presents the backtest, and Figure~\ref{fig:realized-surplus}
+the realized second-contract surplus that validates the model's predictions.
+
+\begin{figure}[H]
+  \centering
+  \includegraphics[width=0.8\textwidth]{fig7_backtest}
+  \caption{Leave-one-cohort-out backtest. Mid-round capital buys more realized surplus
+  per unit of draft capital than top capital, across held-out draft classes.}
+  \label{fig:backtest}
+\end{figure}
+
+\begin{figure}[H]
+  \centering
+  \includegraphics[width=0.8\textwidth]{fig7_realized_surplus}
+  \caption{Realized surplus, validated against second contracts.}
+  \label{fig:realized-surplus}
+\end{figure}
+
+A three-state Markov model gives a complementary and more detailed view of how draft
+position shapes a career. The states are the rookie deal $R$, a second, veteran deal
+$V$, and out of the league $X$, which is absorbing. Within a season the transitions
+form
+%
+\begin{equation}
+\label{eq:markov}
+\bm{P} \;=\;
+\begin{pmatrix}
+p_{RR} & p_{RV} & p_{RX} \\
+0      & p_{VV} & p_{VX} \\
+0      & 0      & 1
+\end{pmatrix},
+\end{equation}
+%
+where the rookie row is a multinomial softmax logit over $\{R\text{ (reference)}, V,
+X\}$ and the veteran row is a binary logit $V \to X$, both sharing a design of tenure
+indicators, the pick percentile, and position. This nests the two-state exit hazard,
+since collapsing $V$ into $R$ reproduces the discrete-time logit. 
+\begin{figure}[H]
+  \centering
+  \includegraphics[width=0.8\textwidth]{fig7_markov_diagram}
+  \caption{The three-state contract cycle. A player begins on the rookie deal $R$,
+  is either promoted to a second contract $V$ or washes out to $X$
+  at rate, and from a second contract exits to $X$.}
+  \label{fig:markov-diagram}
+\end{figure}
+The model is
+estimated by hand-coded Newton-Raphson with a BFGS cross-check and
+observed-information standard errors, on the wage-scale cohorts with enough veteran
+follow-up, 2011 through 2018, which is the left-truncation the design makes explicit
+rather than hiding. Tenure enters the design, so the chain is time-inhomogeneous, and
+the reported quantities come from forward-iterating the state distribution season by
+season rather than from the homogeneous closed form. The homogeneous forms
+$\mathbb{E}[R] = 1/(p_{RV}+p_{RX})$, $\mathbb{P}[\text{reach }V] =
+p_{RV}/(p_{RV}+p_{RX})$, and $\mathbb{E}[V \mid \text{reached}] = 1/p_{VX}$ are
+reported alongside for intuition.
+
+The fundamental quantities decline sharply with draft position.
+Figure~\ref{fig:markov-fundamental} shows expected seasons in each state and the
+probability of reaching a second contract, by pick profile. An early pick reaches a
+second contract with high probability and converts that into several expected veteran
+seasons, while a late pick reaches one far less often and plays few veteran seasons
+when he does. Read as competing risks, early and late picks do not differ mainly in
+how long they linger on the rookie deal; they differ in where the rookie deal ends.
+Early picks have much higher odds of promotion to a second contract, while late picks
+wash out faster. The promotion hazard is near zero in the first three seasons and
+spikes at years four and five, when the rookie deal expires and the retention decision
+is made.
+
+\begin{figure}[H]
+  \centering
+  \includegraphics[width=0.8\textwidth]{fig7_fundamental}
+  \caption{Fundamental quantities of the contract-cycle Markov model by draft tier,
+  showing expected seasons per state and probability of reaching a second contract.}
+  \label{fig:markov-fundamental}
+\end{figure}
+
+Feeding the Markov expected seasons into the surplus accounting splits expected surplus
+into a rookie term and a veteran term,
+%
+\begin{equation}
+\label{eq:twocontract}
+\mathbb{E}[\text{surplus}_s] \;=\;
+  \underbrace{\mathbb{E}[R\text{-seasons}_s]\,(v_s - c^{\text{rookie}}_s)}_{\text{rookie term}}
+  \;+\;
+  \underbrace{\mathbb{E}[V\text{-seasons}_s]\,(v_s - c^{\text{market}}_s)}_{\text{veteran term}}.
+\end{equation}
+%
+Almost all of the surplus sits in the rookie term, and the veteran term is close to
+zero. Rookie pay is fixed by the wage scale
+below market, so a productive rookie returns surplus by construction, whereas a second
+contract is negotiated at market value, so $v_s$ and $c^{\text{market}}_s$ move
+together and little surplus is left. A veteran term far from zero would mean teams
+systematically underpay veterans, which would contradict the revealed-preference logic
+the value model rests on, so the near-zero veteran term is a consistency check on the
+whole approach as well as a result. The veteran cost is measured as a mean rather than
+a median, because veteran cap shares are right-skewed, with many second-contract
+holders near the minimum and a few stars far above, so the median collapses to the
+minimum-salary pile while the mean reflects what a veteran season actually costs. The
+ranking is reported under both a leaguewide and a position-specific veteran cost as a
+robustness pair. At the top quintile of production, a rookie season costs about a
+quarter of what a veteran season costs for the same production, a fourfold rookie
+discount.
+
+% =============================================================================
+\section{Policy Implications}
+\label{sec:policy}
+
+The results carry a direct implication for how a team should act in the draft.
+Expected surplus peaks below the top, so a team holding a very early pick can raise its
+expected surplus by trading down, exchanging one expensive top selection for several
+picks in the high-value middle range. Reallocating one top pick's worth of draft
+capital into the middle rounds captured, on average across held-out draft classes, on
+the order of eleven percent of the salary cap in realized surplus, roughly
+twenty-eight million dollars per draft at the cap levels of the sample. This figure
+should be read as an upper bound. The backtest reallocates draft capital at chart
+prices but does not enforce roster constraints, since a team that trades down acquires
+several mid-round picks, and a real roster cannot start nine rookies at once, so the
+full gain could not be realized every year in practice. The direction of the result is
+robust, and the exact dollar figure is the optimistic end of the range.
+
+The size of the mispricing is clearest at the very top of the draft. The conventional
+trade chart prices the fourth overall pick at about $37$ percent of the top of the
+draft's value, while the surplus model prices it at only about $10$ percent. The
+conventional chart overstates the value of a high pick by a wide margin, which is
+exactly the inefficiency a trade-down strategy exploits.
+
+The advice is not uniform across positions. Teams should spend early picks on
+quarterbacks, where value stays high across the whole draft, and wait on running backs
+and defensive backs until the second round, where the surplus is better and neither
+position justifies a premium. The quarterback is the exception to the trade-down rule,
+and it is the non-substitutability behind the premium that makes an early quarterback
+pick defensible when the same pick spent on a running back would not be.
+
+The model is useful beyond the general manager, because the survival curves it produces
+answer questions other decision makers face. An agent can read guaranteed money off the
+survival curves. A sixth-round defensive back has roughly a $55$ percent chance of
+surviving to his fourth year, so his agent should press for guarantees now rather than
+accept promises tied to later seasons the player may not reach. A scout can set
+evaluation timelines from the same curves. Late-round players resolve quickly, and most
+washouts are clear by year two or three, while early picks take until year four or
+later to evaluate fairly, which is when the promotion decision arrives in the Markov
+model. Waiting on a high pick is therefore rational rather than a sunk-cost error,
+because the information that would settle the question simply is not available yet.
+
+Finally, the persistence of the mispricing under the wage scale is itself a policy
+observation. The 2011 reform was expected to end the overvaluation of the top of the
+draft by capping rookie pay. It compressed the cost of top picks but did not align cost
+with survival-weighted value, so the surplus gradient \citet{masseythaler2013}
+identified is still there in a smaller form. The market has not fully arbitraged it
+away, which suggests teams continue to over-weight draft position relative to what it
+delivers.
+
+% =============================================================================
+\section{Conclusion}
+\label{sec:conclusion}
+
+This paper asked whether the premium teams pay for early draft picks is worth what
+those picks deliver, and the answer is no. Draft position predicts career survival
+beyond anything observable at the draft, with a per-season exit odds ratio near $1.54$
+that survives production and combine controls, holds across offense and defense, and is
+reproduced by a Cox model. Combining the survival model with a revealed-preference
+value floor shows that expected surplus peaks below the top of the draft, that
+mid-round capital outperforms top capital out of sample, and that quarterback is the
+one position whose value justifies an early pick, on grounds of non-substitutability
+rather than scarcity or production.
+
+Several limitations bound these conclusions, and they are stated here and documented in
+the appendices rather than left implicit. A production-function cross-check, intended
+to price positional contributions structurally, ended at an honest null, since team
+win rate proved close to linear in position quality, and the calibration needed to
+identify the production technology forced total factor payments to equal total
+spending, which removed the aggregate mispricing the exercise was meant to measure. No
+hard value ceiling is identified on the post-2011 data, so the value model is a
+one-sided floor and the upper-tail reading is a star-outcome tail, not a bound. The
+position-specific surplus curves use position-specific survival, so they refine rather
+than exactly decompose the pooled curve, a consequence of Jensen's inequality. The
+Markov value estimates rest partly on a frozen tail past the modeled horizon, and the
+share of expected veteran seasons that comes from that frozen tail is reported so the
+reader can see how much weight it carries. The out-of-sample evaluation also departs on
+purpose from a random stratified cross-validation, using a forward temporal holdout
+with grouping by cohort, because the temporal and clustered structure of the data would
+otherwise let a player or a draft class inform its own prediction.
+
+What a team should take from the analysis is easy to say and hard to act on. The draft
+rewards patience over ambition. The picks that return the most surplus are
+not the ones the market prices most highly, and a team willing to trade down, except
+when selecting a quarterback, captures value that the rest of the market forgoes.
+
+% =============================================================================
+\section*{Acknowledgements}
+\addcontentsline{toc}{section}{Acknowledgements}
+
+This paper would not have been possible without Dr. Paarsch, whose guidance
+shaped both the substance and the discipline of the work, and whose recommendations
+were the authoritative guide throughout this odyssey. I am grateful to Dr. Dickie and to Professor Eubanks for their
+leadership of the department in which this work was completed. I thank the faculty who
+taught me during the program, Dr. Caputo, Dr. Paarsch, Dr. Mahzoon, Dr. Pourbabaee, and Dr. Tseng, where I learned the tools needed for this project, and I thank the instructors for whom I served as a teaching assistant during my time at the University of Central Florida, Dr. Underwood-Caputo, Professor Eubanks, Professor Buhagiar, Dr. Cupidon, Dr. Brook, and Dr. Izenwasser, from
+whom I learned as much about teaching as about economics.
+
+I owe a further debt to the professors who first drew me toward economics as an
+undergraduate and sustained that interest, Dr. Pereira, Dr. Guldi, Dr. Mahzoon, Dr. Scrogin, Dr. Caputo, Dr. Underwood-Caputo, Dr. Burguet, Dr. Brook, Dr. Alpanda, and Professor Eubanks. Finally, I thank my
+classmates in the capstone cohort for their support, their friendliness, and the
+feedback that improved this work throughout the year. I am also grateful to the maintainers of the nflverse project,
+Pro-Football-Reference, and College Football Data for making the public data available on which this research rests.
+
+% =============================================================================
+\appendix
+\input{Appendices.tex}
+
+% =============================================================================
+\newpage
+\bibliographystyle{chicago}
+\bibliography{references}
+
+\end{document}

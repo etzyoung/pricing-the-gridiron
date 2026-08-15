@@ -1,0 +1,8 @@
+position,tier,target_round,peak_surplus,top_pick_surplus,curse_index,recommendation
+RB_FB,non-premium,Round 2,0.0625,0.0224,0.642,Avoid the top; best value in Round 2
+DB,non-premium,Round 2,0.0862,0.0478,0.445,Avoid the top; best value in Round 2
+LB,non-premium,Round 2,0.1007,0.0643,0.361,Solid value in Round 2
+WR_TE,premium,Round 2,0.1085,0.0763,0.297,Solid value in Round 2
+OL,premium,Round 2,0.1226,0.0885,0.278,Solid value in Round 2
+DL,premium,Round 2,0.1254,0.0929,0.259,Solid value in Round 2
+QB,premium,Round 1,0.309,0.3024,0.021,Premium at the top is justified

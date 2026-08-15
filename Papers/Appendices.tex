@@ -1,0 +1,395 @@
+% =============================================================================
+% Appendices.tex  --  sourced by Paper.tex after \appendix.
+% The data appendix is built directly from the build and estimation scripts, so it
+% documents the real construction rather than a summary of it.
+% =============================================================================
+
+% -----------------------------------------------------------------------------
+\section{Data Appendix}
+\label{app:data}
+
+This appendix documents the data end to end: the raw sources, the construction of
+the person-season panel, the definition and construction of every covariate in the
+design vector, the value and contract data, and the data-quality fixes that
+materially affected the estimates. The goal is that the dataset could be rebuilt
+from the raw files using this description together with the code.
+
+\subsection{Raw sources}
+
+The raw inputs fall into several families. Draft events, player biographies, and
+college information (including position and college conference) come from nflverse
+and College Football Data. Physical measurements come from the scouting-combine
+tables. On-field data comes from nflverse and Pro-Football-Reference: seasonal and
+weekly player statistics, snap counts (available from 2012), depth charts (from
+2001), injury reports (from 2009), and game schedules. Contract and cap data come
+from an aggregation of Over the Cap records distributed through nflverse. Four core
+tables (draft events, players, teams, and career outcomes) are provided as processed
+inputs so that the pipeline does not need to re-scrape the sources.
+
+\subsection{The person-season panel}
+
+The unit of analysis is the person-season: one row per drafted player per season he
+is at risk of leaving the league. For each draft cohort, the builder filters the
+draft events to that cohort, then constructs career duration from the player's entry
+and final observed seasons. Entry season is the draft year; the final observed
+season is the last season the player appears; career length $t_n$ is their
+difference, floored at zero. A player still active in the final observed season of
+the sample (2024) is right-censored, and the exit indicator is one minus the
+censoring indicator. Each player then contributes one row per surviving season with
+the outcome $y = 0$, followed by a single exit row with $y = 1$ if his career is
+observed to end, or no exit row if he is censored. This is the standard discrete-time
+expansion of \citet{allison1982}: the stacked person-season records, run through a
+logistic regression, reproduce the discrete-time hazard likelihood.
+
+Position is mapped from raw positions into eight groups: QB; RB and FB into RB/FB;
+WR and TE into WR/TE; all offensive-line positions into OL; all interior and edge
+defensive-line positions into DL; all linebacker positions into LB; all defensive-
+back positions into DB; and kickers, punters, and long snappers into ST. College
+conference is mapped into the major conferences (SEC, Big Ten, ACC, Big 12, Pac,
+Big East) with everything else pooled into an other/Group-of-Five category.
+
+\subsection{Covariate construction}
+
+Every covariate in the design vector $\bm{x}_{n,t} = [\bm{u}_{n,t}, \bm{v}_n,
+\bm{w}_{n,t}]$ is constructed as follows.
+
+\paragraph{Baseline block $\bm{u}_{n,t}$ (15 covariates).} Year-in-league indicators
+$u_{01}$ through $u_{15}$, where $u_{jj}$ equals one in the player's $j$-th career
+season. These give the baseline hazard a nonparametric shape.
+
+\paragraph{Draft position.} The raw pick is converted to a percentile within its
+cohort, $\text{pick\_pct} = 100 \times (\text{pick}-1)/(\text{total picks}-1)$, so
+pick one is the zeroth percentile (best) and the last pick is the hundredth. The
+percentile is then standardized to mean zero and unit standard deviation within the
+build, producing \texttt{pick\_pct\_std}. Percentile rather than raw pick makes draft
+position comparable across cohorts of different sizes; standardization puts the
+coefficient on a per-standard-deviation scale and keeps the Hessian well-conditioned.
+
+\paragraph{Coverage of the time-varying covariates.} Three time-varying covariates do
+not span the panel. Snap counts begin in 2012 and injury reports begin in 2009, while
+the panel opens in 2000. Specifications that use them are therefore restricted to
+draft cohorts from 2012 forward, imposed on the cohort rather than the season so that
+no career spell is left truncated. One specification is an exception worth recording.
+The pooled production specification predates this treatment and fills missing snap
+share with zero, which on a standardized covariate assigns the sample mean, so its
+pre-2012 person-seasons carry an imputed snap share rather than a measured one. Its
+estimate should be read with that in mind, and the cohort-restricted specifications
+are the ones that handle the coverage limit properly.
+
+\paragraph{Combine measures.} The forty-yard dash, bench press, and body mass index
+are standardized to \texttt{forty\_std}, \texttt{bench\_std}, and \texttt{bmi\_std}.
+Body mass index is computed from combine height and weight as $703 \times
+\text{weight (lb)} / \text{height (in)}^2$; height in the form ``6-4'' is parsed to
+inches first. BMI is used as the single body-composition measure in place of separate
+standardized height and weight, which would be collinear with it. A weight-by-forty
+interaction, \texttt{wt\_forty\_inter}, is the product of a temporary standardized
+weight and \texttt{forty\_std}, capturing that heavier players tend to run slower.
+Combine values are joined on the Pro-Football-Reference player identifier throughout,
+after a column-name fix; an earlier version had joined on a mismatched identifier.
+
+\paragraph{Rookie contract value.} \texttt{cap\_rookie} is the cap percentage from
+the player's first rookie-contract season, parsed from the per-year breakdown in the
+contracts file, then standardized to \texttt{cap\_rookie\_std}.
+
+\paragraph{Position and conference indicators.} One-hot indicators for the eight
+position groups and the conferences, with the offensive line and the other/Group-of-
+Five conference dropped as references in the build, and defensive back used as the
+position reference in the estimation design.
+
+\paragraph{Time-varying block $\bm{w}_{n,t}$ (4 covariates).} Cap hit
+\texttt{cap\_pct\_std} is the player's cap percentage in season $t$, parsed per year
+from the contracts file (the dominant contract is kept when more than one exists in a
+season), then standardized. Snap share \texttt{snap\_pct\_std} is the player's
+snap percentage, available from 2012, standardized on the seasons where it exists.
+Weeks missed \texttt{weeks\_missed\_std} counts distinct weeks a player was listed
+out, doubtful, on injured reserve, or as not practicing, from the injury data (2009
+onward), standardized. Team win percentage \texttt{team\_winpct\_std} is the player's
+actual team's win percentage in the prior season, standardized.
+
+\paragraph{Team assignment.} A player's team each season is his actual team, taken as
+the modal regular-season club code from the depth charts, not his drafting team. Team
+win percentage is built from the schedules by counting each team's wins and losses per
+season and lagging by one, so that season $t$ carries the prior season's record. The
+correction from drafting team to actual team mattered: more than ten thousand of the
+$30{,}046$ person-seasons had an actual team different from the drafting team, so the
+uncorrected covariate was materially biased. Where a depth-chart team is unavailable
+(2000, or occasional gaps), the drafting team is used as a fallback, after remapping a
+handful of franchise codes to the schedule's coding.
+
+\paragraph{Defensive production composite.} For the defensive robustness check, a
+production index is built for defensive players from box-score counting statistics
+(solo and assisted tackles, tackles for loss, sacks, quarterback hits, interceptions,
+passes defended, forced fumbles, and defensive touchdowns). Each statistic is turned
+into a z-score within position group and season, so players are compared to peers at
+their position that year, and the z-scores are averaged and re-standardized into a
+single index. A box-score composite is used rather than a play-level metric because
+individual play-level attribution needs participation data available only from 2016,
+under half the panel, while box-score statistics cover all cohorts.
+
+\subsection{Value and contract data}
+
+For the value model, the contracts file is re-parsed to build three per-season
+measures, each expressed as a share of that season's league cap: \texttt{cap\_share},
+the per-season cap hit; \texttt{apy\_share}, the average-per-year value of the
+contract, which is undistorted by mid-year restructures; and \texttt{gtd\_share},
+the annualized guaranteed money. The league cap in each season is not hardcoded; it
+is recovered from the data as the median ratio of a player's cap number to his cap
+percentage. The retention panel keeps one row per player-season with these three
+measures and the exit indicator; the value floors are estimated over the retained
+seasons (exit indicator zero). The draft cross-section keeps one row per player with
+his pick, cohort, and rookie cap share.
+
+A second contract is defined as the first contract a player signs at least three
+seasons after his draft year, a definition used identically across the value
+validation, the Markov model, and the two-contract surplus. The veteran cost in the
+two-contract decomposition is the average-per-year cap share of that second contract,
+summarized as a mean rather than a median because the distribution is right-skewed.
+
+\subsection{Data-quality fixes}
+
+Three fixes are worth recording because each changed the estimates.
+
+First, the snap-count join originally matched the cohort's player identifier against
+a differently named identifier in the snap data, which silently produced all-zero
+snap values; detecting and correcting the identifier restored real snap variation.
+
+Second, roughly $256$ draftees had no external identifier and had been assigned a
+shared identifier of zero, which collapsed them into one artificial player. The build
+now assigns a stable identifier by priority (Pro-Football-Reference identifier, then
+the nflverse identifier, then a deterministic synthetic identifier per player), so
+these zero-season washouts are kept as distinct players rather than merged, and no
+identifier is ever null or zero.
+
+Third, one covariate that induced perfect multicollinearity, a snap-missing indicator
+that coincided with the first two year-in-league dummies in certain cohorts, was
+dropped; the year dummies already absorb that effect.
+
+Fourth, the right-censoring point had been set to the 2024 season while the underlying
+records already covered 2025. Every player whose final season was 2024 was therefore
+recorded as still active, even though his absence from the 2025 rosters was observed.
+Advancing the censoring point to 2025 reclassified $166$ person-seasons from survival
+to exit, raising the recorded exits in the estimation panel from $4{,}614$ to
+$4{,}780$ while leaving the row count unchanged at $30{,}046$, since the number of
+seasons a player is observed does not depend on how his last one is labelled.
+
+Fifth, the complete-case specification is not a small departure from the estimation
+panel. Requiring every combine measure to be present retains $17{,}822$ of the
+$30{,}046$ person-seasons and $2{,}631$ of the $4{,}780$ exits, so roughly two fifths
+of the panel is set aside. The loss is concentrated by position rather than spread
+evenly, since quarterbacks and special-teams players are the ones who skip the timed
+drills, so the complete-case sample is not a random subset of the full one. It is
+reported as a check on the imputation rule rather than as a preferred estimate, and
+the closeness of its pick coefficient to the headline is the reassurance it was built
+to provide.
+
+Sixth, a covariate can be absent from a restricted panel entirely. No player drafted
+in 2012 or later has yet reached a fifteenth career season, so the indicator $u_{15}$
+is identically zero in the cohort-restricted specifications. An identically zero
+column leaves the design rank deficient, its own coefficient unidentified, and the
+observed information singular, which forces the standard errors through a
+pseudo-inverse. The build now detects such columns and removes them, so the restricted
+specifications are estimated at full rank rather than repaired after the fact.
+
+% -----------------------------------------------------------------------------
+\section{Estimation and Numerical Methods}
+\label{app:methods}
+
+\subsection{The discrete-time maximum-likelihood estimator}
+
+The hazard model is fit by maximizing the discrete-time log-likelihood. The estimator
+is hand-coded from the analytic objective, gradient, and Hessian in
+Equation~\eqref{eq:cost}. Newton-Raphson iterates $\bm{\beta} \leftarrow \bm{\beta} -
+s\,\bm{H}^{-1}\bm{g}$ with a backtracking line search that halves the step $s$ until
+the objective decreases, stopping when the gradient norm falls below $10^{-8}$. The
+Hessian is solved directly, with a least-squares fallback if it is singular. Standard
+errors are the square roots of the diagonal of the inverse observed-information
+matrix, where the observed information is the sum-form Hessian $N \cdot \bm{H}$.
+Before estimation, a rank check on the design flags separation or collinearity that
+would prevent convergence of the affected coefficients.
+
+\subsection{The scaling bug and the BFGS cross-check}
+
+The estimation exposed a numerical bug worth documenting because it illustrates why
+the estimator was hand-coded. In the routine that returned the objective, gradient,
+and Hessian, the gradient was averaged over the $N$ person-seasons but the Hessian
+was left as a sum. The Newton step $\bm{H}^{-1}\bm{g}$ was therefore too small by a
+factor of $N$, and with $N = 30{,}046$ the iteration moved about one thirty-
+thousandth of a true Newton step per iteration. Over $200$ iterations the gradient
+norm never fell, so Newton-Raphson appeared not to converge.
+
+An independent BFGS optimizer, started from zero, converged cleanly on the same data.
+BFGS builds its own approximation to the inverse Hessian from the sequence of
+gradients and never touches the analytic Hessian, so it was immune to the bug, and its
+success pinpointed the Hessian rather than the data or the likelihood as the problem.
+The fix divides the Hessian by $N$ so that it matches the averaged gradient, and
+computes the objective as a mean cross-entropy through a numerically stable softplus.
+With the scaling corrected, Newton-Raphson converges to a gradient norm of
+$1.70 \times 10^{-8}$, and the Newton-Raphson estimate is the one reported; BFGS is
+kept only as an independent cross-check, and the maximum absolute difference between
+the two coefficient vectors confirms agreement. Because the observed information is
+the sum-form Hessian $N \cdot \bm{H}$, the corrected scaling leaves the standard errors
+unchanged.
+
+\subsection{The value-floor estimator and its inference}
+
+The value floors are quantile regressions of Equation~\eqref{eq:qreg}, solved by a
+primary interior-point routine with a linear-programming fallback. Inference is a
+player-clustered block bootstrap: whole players are resampled with replacement, and
+the quantile regression is refit on each resample using a fixed column set, so the
+reported intervals respect the many-seasons-per-player dependence that row resampling
+would ignore. The bootstrap also produces intervals for the canonical position floors
+of Equation~\eqref{eq:floor} by combining the intercept and position draws. Two
+diagnostics are reported: the monotonicity of each position's floor in the quantile,
+where a decrease is flagged as a quantile-crossing rather than rearranged, and the
+Spearman rank correlation between the fitted position floors and the spending-based
+positional value index, which checks that the floor ordering matches what the market
+pays.
+
+\subsection{The Markov estimator}
+
+The three-state chain of Equation~\eqref{eq:markov} is estimated in two pieces: a
+multinomial (softmax) logit for the rookie row over $\{R, V, X\}$ and a binary logit
+for the veteran row $V \to X$, both hand-coded with Newton-Raphson, a small ridge
+penalty to keep sparse tenure dummies from separating, a BFGS cross-check, and
+observed-information standard errors. Tenure enters as indicators for the first eight
+seasons with later seasons pooled, which makes the chain time-inhomogeneous, so the
+expected seasons per state and the probability of reaching a second contract are
+computed by forward-iterating the state distribution over a twelve-season horizon
+rather than from the homogeneous closed form. The share of expected veteran seasons
+accrued past the tenure cap, where the fitted probabilities are frozen, is reported
+so that the reliance on extrapolation is explicit.
+
+\subsection{The predictive benchmark and its evaluation}
+
+The benchmark compares the interpretable logit against a generalized additive model
+(the same design with penalized B-splines on the continuous covariates), a random
+forest, and a histogram gradient-boosted tree, all given the same pre-draft
+information. The headline evaluation is a forward temporal holdout, training on
+cohorts before 2015 and testing on 2015 through 2020, which prevents within-player
+leakage because a player's seasons cannot straddle the boundary; a grouped
+cross-validation by cohort provides a split-independent stability check. Post-
+treatment covariates such as the in-season cap hit are excluded, because they are a
+consequence of being valued rather than a pre-draft signal. The hazard model of
+Section~\ref{sec:results} does condition on the cap share, which is not an
+inconsistency. Conditioning on a post-treatment covariate to ask whether an effect
+survives it differs from forecasting with one, and only the second imports reverse
+causation into an out-of-sample accuracy figure. Discrimination is
+measured by AUC (including a time-dependent AUC by season-in-career), and calibration
+by the Brier score and a reliability curve, with permutation importance on the
+holdout as a feature screen.
+
+% -----------------------------------------------------------------------------
+\section{A Production-Function Cross-Check}
+\label{app:ces}
+
+A structural cross-check attempted to price positional contributions through a nested
+constant-elasticity-of-substitution production function, estimated on renegotiated
+(post-rookie) contracts, with wage as a lower bound on marginal product and team win
+rate as output. The exercise is reported as an honest null. Position quality explains
+roughly $47$ percent of the variance in team win rate, with quarterback the strongest
+single predictor, but the substitution elasticity could not be identified: win rate
+proved close to linear in quality, and the Euler calibration forces total factor
+payments to equal total spending, which removes the aggregate mispricing the exercise
+was meant to measure. It is reported for completeness and as a boundary on what this
+data can identify, which is why the main value model is a one-sided revealed-
+preference floor rather than a structural production estimate.
+
+% -----------------------------------------------------------------------------
+\section{Supplementary Figures}
+\label{app:supp}
+
+This appendix collects figures that support claims in the main text but are not
+essential to the argument there, grouped by the section they support.
+
+\subsection{Missing combine data}
+
+Section~\ref{sec:specification} reports that combine data is missing in a way tied to
+position, which is why the results are checked with a complete-case model.
+Figure~\ref{fig:missingness} shows the missingness rate by position: quarterbacks and
+special-teams players skip the drills at high rates, while skill positions rarely do.
+
+\begin{figure}[H]
+  \centering
+  \includegraphics[width=0.8\textwidth]{fig_missingness}
+  \caption{Combine missingness by position. The rate is driven by position, which is
+  why zero-filling would bias the estimates and a complete-case check is used.}
+  \label{fig:missingness}
+\end{figure}
+
+\subsection{Duration dependence and frailty}
+
+Section~\ref{sec:statistical-model} distinguishes true duration dependence from
+unobserved heterogeneity. Figure~\ref{fig:nelson-aalen} shows the Nelson-Aalen
+cumulative hazard by draft round; the curves diverge from the first season, the
+non-parametric signature of groups with different underlying risk.
+Figure~\ref{fig:weibull} shows the fitted Weibull baseline hazard, which rises over
+tenure and matches the estimated shape parameter above one.
+
+\begin{figure}[H]
+  \centering
+  \includegraphics[width=0.8\textwidth]{nelson_aalen}
+  \caption{Nelson-Aalen cumulative hazard by draft round. The curves diverge across
+  rounds, consistent with player-level heterogeneity.}
+  \label{fig:nelson-aalen}
+\end{figure}
+
+\begin{figure}[H]
+  \centering
+  \includegraphics[width=0.8\textwidth]{weibull_baseline}
+  \caption{Fitted Weibull baseline hazard. The rising shape matches a shape parameter
+  above one, meaning individual exit hazards increase with tenure.}
+  \label{fig:weibull}
+\end{figure}
+
+\subsection{Probability calibration}
+
+Section~\ref{sec:results} reports Brier scores to show the predicted probabilities are
+trustworthy. Figure~\ref{fig:calibration} plots predicted against actual exit rates,
+overall and by position tier. Points near the diagonal indicate that a predicted exit
+probability can be read as a real chance of exit.
+
+\begin{figure}[H]
+  \centering
+  \includegraphics[width=0.8\textwidth]{fig_calibration}
+  \caption{Predicted versus actual exit rate, out of sample. Points near the
+  45-degree line indicate well-calibrated probabilities.}
+  \label{fig:calibration}
+\end{figure}
+
+\subsection{Agent and scout applications}
+
+Section~\ref{sec:policy} argues the model is useful to agents and scouts.
+Figure~\ref{fig:survival-profiles} shows survival by draft profile, the curve an agent
+would read to decide how hard to press for guaranteed money in early seasons.
+
+\begin{figure}[H]
+  \centering
+  \includegraphics[width=0.8\textwidth]{fig_survival_profiles}
+  \caption{Survival probability by draft profile. Lower-profile players reach later
+  seasons at much lower rates, the basis for pushing guarantees earlier.}
+  \label{fig:survival-profiles}
+\end{figure}
+
+\subsection{The contract life cycle}
+
+Section~\ref{sec:interpretation-results} decomposes surplus into a rookie and a
+veteran term and notes the rookie discount at matched production.
+Figure~\ref{fig:two-contract} shows the two-contract decomposition, and
+Figure~\ref{fig:pay-production} shows cap share against production, where the gap
+between rookie and veteran pay at the same production is the rookie discount.
+
+\begin{figure}[H]
+  \centering
+  \includegraphics[width=0.8\textwidth]{fig7_two_contract}
+  \caption{The two-contract surplus decomposition. Almost all surplus sits in the
+  rookie term; the veteran term is near zero.}
+  \label{fig:two-contract}
+\end{figure}
+
+\begin{figure}[H]
+  \centering
+  \includegraphics[width=0.8\textwidth]{fig7_pay_production}
+  \caption{Cap share by production level for rookie and veteran seasons. At matched
+  production, rookie seasons cost far less: the rookie discount.}
+  \label{fig:pay-production}
+\end{figure}
